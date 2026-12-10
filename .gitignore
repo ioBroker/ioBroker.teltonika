@@ -9,6 +9,11 @@ build/
 # Vendor MIBs, only needed to run `npm run generate-oids`. The generated table is checked in.
 MIBs/
 
+# The tab "Network" is built into admin/custom
+src-admin/node_modules
+src-admin/build
+src-admin/.__mf__temp
+
 # Widget sources are built into admin/dm-widgets
 src-devices/node_modules
 src-devices/build

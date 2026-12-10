@@ -614,8 +614,37 @@ const PERSON = `
 }
 `;
 
+/** The download button of the history of a person, in the element and in its dialog */
+const EXPORT = `
+.export {
+    flex: none;
+    margin-left: auto;
+    width: 22px;
+    height: 22px;
+    padding: 3px;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+}
+.export:hover:not(:disabled) {
+    background: var(--hover);
+}
+.export:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+.export svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+}
+`;
+
 /** `<iob-teltonika-person>`: compact, a row or everything - by the size of the box */
-export const PERSON_STYLES = `${COMMON}${BASE}${PERSON}
+export const PERSON_STYLES = `${COMMON}${BASE}${PERSON}${EXPORT}
 .person {
     --avatar: clamp(40px, 24cqmin, 72px);
     height: 100%;
@@ -854,7 +883,7 @@ export const PERSON_STYLES = `${COMMON}${BASE}${PERSON}
 `;
 
 /** The comings and goings of a person in a dialog of the host */
-export const PERSON_DIALOG_STYLES = `${COMMON}${DIALOG_BASE}${PERSON}
+export const PERSON_DIALOG_STYLES = `${COMMON}${DIALOG_BASE}${PERSON}${EXPORT}
 .dialog {
     min-width: min(360px, 80vw);
 }
@@ -952,6 +981,15 @@ export const PERSON_DIALOG_STYLES = `${COMMON}${DIALOG_BASE}${PERSON}
     opacity: 0.4;
     cursor: default;
 }
+.dlg-title .export {
+    width: 32px;
+    height: 32px;
+    padding: 6px;
+}
+.dlg-title .export + .refresh {
+    margin-left: 0;
+}
+.dlg-title .export svg,
 .dlg-title .refresh svg {
     width: 20px;
     height: 20px;

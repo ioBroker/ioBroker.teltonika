@@ -69,6 +69,13 @@ const PERSON_WORDS = [
     'telt_personNotFoundIn',
     'macs',
     'select_person',
+    'export_excel',
+    'date',
+    'time',
+    'event',
+    'duration_minutes',
+    'arrived',
+    'departed',
     'wc_not_person',
 ] as const;
 

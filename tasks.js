@@ -61,6 +61,38 @@ function copyAllWebComponentsFiles() {
     );
 }
 
+// The tab "Network" of the instance settings (`admin/jsonConfig.json`, custom component `NetworkMap`)
+function buildAdmin() {
+    return buildReact(`${__dirname}/src-admin/`, { rootDir: `${__dirname}/src-admin/`, vite: true });
+}
+
+function cleanAdmin() {
+    deleteFoldersRecursive(`${__dirname}/admin/custom`);
+    deleteFoldersRecursive(`${__dirname}/src-admin/build`);
+}
+
+// The remote entry, `mf-manifest.json` (admin checks the GUI API generation with it), the chunks and the words.
+// `index-*.js` and `mf-entry-bootstrap-*.js` belong to the simulation of `npm start` in index.html only.
+function copyAllAdminFiles() {
+    copyFiles(['src-admin/build/customComponents.js', 'src-admin/build/mf-manifest.json'], 'admin/custom/');
+    copyFiles(
+        [
+            'src-admin/build/assets/*.js',
+            '!src-admin/build/assets/index-*.js',
+            '!src-admin/build/assets/mf-entry-bootstrap-*.js',
+        ],
+        'admin/custom/assets/',
+    );
+    copyFiles(['src-admin/src/i18n/*.json'], 'admin/custom/i18n/');
+}
+
+function admin() {
+    cleanAdmin();
+    return npmInstall(`${__dirname}/src-admin/`)
+        .then(() => buildAdmin())
+        .then(() => copyAllAdminFiles());
+}
+
 function devices() {
     cleanDevices();
     return npmInstall(`${__dirname}/src-devices/`)
@@ -105,13 +137,19 @@ if (process.argv.includes('--devices-0-clean')) {
     npmInstall(`${__dirname}/src-devices/`)
         .then(() => widgets())
         .catch(e => console.error(e));
+} else if (process.argv.includes('--admin')) {
+    admin().catch(e => {
+        console.error(e);
+        process.exit(2);
+    });
 } else if (process.argv.includes('--wc')) {
     webComponents().catch(e => {
         console.error(e);
         process.exit(2);
     });
 } else {
-    devices()
+    admin()
+        .then(() => devices())
         .then(() => widgets())
         .catch(e => console.error(e))
         // a web component whose manifest does not pass the check fails the build

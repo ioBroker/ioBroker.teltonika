@@ -293,8 +293,14 @@ export default class PresenceTracker {
      */
     async start(): Promise<void> {
         const wanted = new Map<string, ioBroker.SettableObject>();
-        const channel = (id: string, name: string, native: Record<string, unknown> = {}): void => {
-            wanted.set(id, { type: 'channel', common: { name }, native });
+        const channel = (
+            id: string,
+            name: string,
+            native: Record<string, unknown> = {},
+            // `statusStates` is typed for devices only, but admin reads it from every object
+            common: Partial<ioBroker.ChannelCommon> & Pick<ioBroker.DeviceCommon, 'statusStates'> = {},
+        ): void => {
+            wanted.set(id, { type: 'channel', common: { ...common, name }, native });
         };
         const states = (prefix: string, defs: Record<string, ioBroker.StateCommon>): void => {
             for (const [name, common] of Object.entries(defs)) {
@@ -309,8 +315,14 @@ export default class PresenceTracker {
             states('presence', SUMMARY_STATES);
             channel('presence.persons', 'Persons');
             for (const person of this.persons) {
-                // `native.person` is how the widgets find a person by its name
-                channel(person.channel, person.name, { person: person.name, group: person.group });
+                // `native.person` is how the widgets find a person by its name. `statusStates.onlineId` makes
+                // admin show the person as online or offline in the object tree, like a device.
+                channel(
+                    person.channel,
+                    person.name,
+                    { person: person.name, group: person.group },
+                    { statusStates: { onlineId: `${this.adapter.namespace}.${person.channel}.present` } },
+                );
                 states(person.channel, PERSON_STATES);
             }
         }

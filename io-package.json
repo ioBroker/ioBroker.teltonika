@@ -132,6 +132,10 @@
     "mode": "daemon",
     "compact": true,
     "messagebox": true,
+    "supportedMessages": {
+      "help": true,
+      "custom": true
+    },
     "declareUsedResources": true,
     "enabled": true,
     "readme": "https://github.com/ioBroker/ioBroker.teltonika/blob/master/README.md",
@@ -160,7 +164,7 @@
     ],
     "globalDependencies": [
       {
-        "admin": ">=7.6.20"
+        "admin": ">=7.9.0"
       }
     ],
     "plugins": {
@@ -397,6 +401,7 @@
     "bind": "0.0.0.0",
     "user": "",
     "password": "",
+    "credentialId": "",
     "timeout": 300,
     "defaultQoS": 0,
     "pollInterval": 5000,

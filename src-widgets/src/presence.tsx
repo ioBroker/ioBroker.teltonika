@@ -173,6 +173,15 @@ export function IconPerson(props: SvgIconProps): React.JSX.Element {
     );
 }
 
+/** Download, `FileDownload` of `@mui/icons-material` */
+export function IconExport(props: SvgIconProps): React.JSX.Element {
+    return (
+        <SvgIcon {...props}>
+            <path d="M19 9h-4V3H9v6H5l7 7zM5 18v2h14v-2z" />
+        </SvgIcon>
+    );
+}
+
 /** An absent person */
 export function IconAway(props: SvgIconProps): React.JSX.Element {
     return (

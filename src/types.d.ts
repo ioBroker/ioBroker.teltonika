@@ -40,6 +40,8 @@ export interface SnmpDeviceEntry {
      */
     apiUser?: string;
     apiPassword?: string;
+    /** ID of a credential in the central storage (`system.credentials.*`). If set, it replaces `apiUser` and `apiPassword`. */
+    apiCredential?: string;
 }
 
 /** A person whose presence is derived from the MAC addresses the routers report as associated */
@@ -85,6 +87,8 @@ export interface TeltonikaAdapterConfig {
     timeout: number | string;
     user?: string;
     password?: string;
+    /** ID of a credential in the central storage (`system.credentials.*`). If set, it replaces `user` and `password`. */
+    credentialId?: string;
     ignorePings: boolean;
     defaultQoS: number | string;
     pollInterval: string | number;

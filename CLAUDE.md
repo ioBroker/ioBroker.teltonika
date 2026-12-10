@@ -74,7 +74,15 @@ Persons like fb-checkpresence, with the **same object tree as ioBroker.tr-064** 
 - A person is present while one of its MACs was seen within its grace period. The departure is the last sighting, not the end of the grace period.
 - The first determination is no event; "never seen" is only decided after the grace period, when every router had the chance to report.
 - `start()` runs even without configuration: it deletes everything below `presence` that is not wanted any more (removed persons, the flat `presence.<name>.connected` layout of the first version) and takes over `present`, times, `lastSeen`, `history` and the sums of today from the stored states. Objects are written with `extendObject()`, which keeps `common.custom` (history settings).
-- The channel of a person carries `native.person` = the configured name: the widgets store the name, not an object ID. Messages `presence` (`{ persons, groups }`) and `personList` (`[{ label, value }]` for `autocompleteSendTo`).
+- The channel of a person carries `native.person` = the configured name: the widgets store the name, not an object ID. Its `common.statusStates.onlineId` points to its `present`, which gives the online dot in the object tree of admin. Messages `presence` (`{ persons, groups }`) and `personList` (`[{ label, value }]` for `autocompleteSendTo`).
+
+### Credentials (`src/lib/credentials.ts`)
+
+`credentialId` (MQTT login) and `snmpDevices[].apiCredential` (Web API login) name a credential of the central storage (`system.credentials.*`, json-config component `credential`, admin >= 7.9.0); `CredentialStore.login()` reads it with `Credentials` of adapter-core and restarts the instance when it changes. The login of a device row is resolved into a **copy** of the row: `this.config.snmpDevices` goes back to admin with the scan result, and a stored password must not land in `native`. An unreadable MQTT credential keeps the broker off rather than running it without a password.
+
+### Network map (`src/lib/snmp/network.ts`, `src-admin/`)
+
+Tab "Network" of the instance settings, a json-config custom component (`ConfigCustomTeltonikaSet/Components/NetworkMap`, built by `npm run build:admin` into `admin/custom/`, committed). The message `network` reads per SNMP device ARP (LAN bridges only), `ifPhysAddress`, the BRIDGE-MIB forwarding table and the Wi-Fi stations, and `buildTopology()` places every MAC: Wi-Fi station at its access point, else the switch port with the fewest addresses among all non-upstream ports, else the router. The answer is the `MeshResponse` of ioBroker.tr-064; `src-admin/src/shared/` (MeshView, meshLayout, deviceIcons) is copied from tr-064 `src-shared/` with `tr064_` renamed to `tnet_` and the link kind `WLAN` added - keep the two in sync. The words are in `src-admin/src/i18n`.
 
 ### Web components (`src-webcomponents/`)
 
@@ -85,6 +93,8 @@ The four vis-2 widgets as `@iobroker/web-components` (`<iob-teltonika-devices>`,
 - The words come from the dictionaries of `src-devices` (`telt_*`), `src-widgets` (the rest) and `src/ownWords.ts` (`wc_*`); `src/wordKeys.ts` picks the ones each module carries.
 
 ## Conventions
+
+- Every message `onMessage` answers is described in `src/lib/help.ts` (`HELP`, `COMMANDS`), the answer of the message `help` for AI agents; `test/help.test.js` fails when a command is added to `onMessage` without it.
 
 - Changelog entries go in `README.md` under a `### **WORK IN PROGRESS**` heading (the placeholder comment above the Changelog section marks the spot). Do **not** hand-edit the `news` block in `io-package.json` — the release script generates it from the README and bumps versions in both files.
 - `password` is listed in `encryptedNative`/`protectedNative`; the integration test therefore has to encrypt the configured password with the legacy XOR scheme against `system.config.native.secret` before writing the instance config.
