@@ -152,6 +152,13 @@ function settings(name: ComponentName, texts: ManifestTexts): WebComponentManife
                         help: vis('history_days_tooltip'),
                         hidden: 'data.showHistory === false',
                     },
+                    showExport: {
+                        type: 'checkbox',
+                        default: true,
+                        label: vis('show_export'),
+                        help: vis('show_export_tooltip'),
+                        hidden: 'data.showHistory === false',
+                    },
                 },
             };
 

@@ -33,6 +33,7 @@ import {
     connectionOf,
     dayLabel,
     DEPARTURE_ICON,
+    EXPORT_ICON,
     formatDuration,
     formatEventTime,
     HISTORY_ICON,
@@ -81,6 +82,9 @@ const RELOAD_DELAY = 1_000;
 /** Events read at least: the dialog shows more than the element */
 const DIALOG_EVENTS = 50;
 
+/** Events of the export at most */
+const EXPORT_COUNT = 10_000;
+
 /** The width the dialog asks the host for, in px */
 const DIALOG_WIDTH = 440;
 
@@ -108,6 +112,16 @@ function instanceOf(channel: string): string {
 function clampInt(value: number | undefined, min: number, max: number, def: number): number {
     const num = Number(value);
     return Number.isFinite(num) && num > 0 ? Math.min(max, Math.max(min, Math.round(num))) : def;
+}
+
+function pad(value: number): string {
+    return String(value).padStart(2, '0');
+}
+
+/** A field of the CSV file, quoted if it contains the separator, a quote or a line break */
+function csvField(value: string | number, separator: string): string {
+    const text = String(value);
+    return text.includes(separator) || /["\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 function Icon({ path }: { path: string }): JSX.Element {
@@ -445,6 +459,75 @@ class TeltonikaPersonElement extends IobWebComponent<PersonSettings> {
             .catch(() => undefined);
     }
 
+    /**
+     * Downloads the comings and goings of the last `historyDays` days as a CSV file which Excel opens directly:
+     * UTF-8 with BOM, `;` as separator for the languages whose Excel expects it, the oldest event first
+     */
+    readonly #export = async (): Promise<void> => {
+        const channel = this.#channel;
+        const socket = this.socket;
+        if (!channel || !socket || this.editMode) {
+            return;
+        }
+        const word = this.#word;
+        const history = await loadPresenceHistory(socket, channel, { count: EXPORT_COUNT, days: this.#historyDays });
+        const lang = this.systemLang;
+        const separator = lang === 'en' || lang === 'zh-cn' ? ',' : ';';
+        const present = this.#present;
+        const events = [...history.events].reverse();
+        const rows = [
+            [word('date'), word('time'), word('event'), word('duration_minutes')],
+            ...events.map((event, i) => {
+                // how long the state of the event lasted: until the next event, the newest one until now
+                const end = i < events.length - 1 ? events[i + 1].ts : event.present === present ? Date.now() : 0;
+                const date = new Date(event.ts);
+                return [
+                    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+                    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`,
+                    word(event.present ? 'arrived' : 'departed'),
+                    end > event.ts ? Math.round((end - event.ts) / 60_000) : '',
+                ];
+            }),
+        ];
+        const csv = rows.map(row => row.map(value => csvField(value, separator)).join(separator)).join('\r\n');
+        const now = new Date();
+        const fileName = `${(this.#displayName || 'person').replace(/[\\/:*?"<>|]+/g, '_')}_${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.csv`;
+        // the byte order mark tells Excel that the file is UTF-8
+        const url = URL.createObjectURL(
+            new Blob([`${String.fromCharCode(0xfeff)}${csv}\r\n`], { type: 'text/csv;charset=utf-8' }),
+        );
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    /** The download button of the history, if the settings show it; it does not also open the dialog */
+    #renderExport(): JSX.Element | null {
+        if (this.settings.showExport === false || !this.#events.length) {
+            return null;
+        }
+        const label = this.#word('export_excel');
+        return (
+            <button
+                type="button"
+                className="export"
+                title={label}
+                aria-label={label}
+                disabled={this.editMode}
+                onClick={event => {
+                    event.stopPropagation();
+                    void this.#export();
+                }}
+            >
+                <Icon path={EXPORT_ICON} />
+            </button>
+        );
+    }
+
     /** Read the comings and goings when they are shown, and again shortly after `present` or `history` changed */
     #watchHistory(): void {
         const channel = this.#channel;
@@ -706,6 +789,7 @@ class TeltonikaPersonElement extends IobWebComponent<PersonSettings> {
                 <div className="dlg-title">
                     <Icon path={HISTORY_ICON} />
                     <span>{word('telt_historyTitle')}</span>
+                    {this.#renderExport()}
                     <button
                         type="button"
                         className="refresh"
@@ -734,6 +818,7 @@ class TeltonikaPersonElement extends IobWebComponent<PersonSettings> {
             <div className="history">
                 <div className="history-head">
                     <span>{word('telt_historyTitle')}</span>
+                    {this.#renderExport()}
                 </div>
                 {events.length ? (
                     <div className="history-list">

@@ -77,6 +77,8 @@ export default class MQTTServer {
     private messageId = 1;
     /** Set on unload, which can come while the start still waits for js-controller */
     private destroyed = false;
+    /** Clients whose rejected login was reported already, so their retries do not flood the log */
+    private readonly rejectedLogins = new Set<string>();
 
     constructor(adapter: ioBroker.Adapter, states: DeviceStates) {
         this.config = adapter.config as TeltonikaAdapterConfig;
@@ -119,7 +121,7 @@ export default class MQTTServer {
                             options.password = options.password.toString();
                         }
                         if (this.config.user !== options.username || this.config.password !== options.password) {
-                            this.adapter.log.warn(`Client [${client.id}] has invalid password or username`);
+                            this.logRejectedLogin(client.id, options.username);
                             client.connack({ returnCode: 4 });
                             if (oldClient) {
                                 // delete existing client
@@ -130,6 +132,9 @@ export default class MQTTServer {
                             }
                             client.destroy();
                             return;
+                        }
+                        if (this.rejectedLogins.delete(client.id)) {
+                            this.adapter.log.info(`Client [${client.id}] logged in with valid credentials now`);
                         }
                     }
 
@@ -402,6 +407,23 @@ export default class MQTTServer {
             this.adapter.log.info(`Starting MQTT ${this.config.user ? 'authenticated ' : ''} server on port ${port}`);
             void registerUsedPort(this.adapter, 'tcpPort', port, this.config.bind);
         });
+    }
+
+    /**
+     * Report a login with wrong user or password once per client.
+     *
+     * A router whose login is refused connects again after a few seconds, for as long as it runs, so a warning
+     * on every attempt would flood the log. The first one is a warning, the repeats are debug; a successful login
+     * of that client arms the warning again. Never the password itself, only the user the client sent.
+     */
+    private logRejectedLogin(clientId: string, username: string | undefined): void {
+        const message = `Client [${clientId}] has invalid password or username (user "${username ?? ''}")`;
+        if (this.rejectedLogins.has(clientId)) {
+            this.adapter.log.debug(message);
+            return;
+        }
+        this.rejectedLogins.add(clientId);
+        this.adapter.log.warn(`${message}. Further attempts of this client are logged at debug level only`);
     }
 
     /**

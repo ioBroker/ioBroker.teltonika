@@ -469,6 +469,37 @@
                     "zh-cn": "从历史实例读取的天数"
                 },
                 "hidden": "data.showHistory === false"
+            },
+            "showExport": {
+                "type": "checkbox",
+                "default": true,
+                "label": {
+                    "en": "Show Excel export",
+                    "de": "Excel-Export anzeigen",
+                    "ru": "Показывать экспорт в Excel",
+                    "pt": "Mostrar exportação para Excel",
+                    "nl": "Excel-export tonen",
+                    "fr": "Afficher l'export Excel",
+                    "it": "Mostra esportazione Excel",
+                    "es": "Mostrar exportación a Excel",
+                    "pl": "Pokaż eksport do Excela",
+                    "uk": "Показувати експорт в Excel",
+                    "zh-cn": "显示 Excel 导出"
+                },
+                "help": {
+                    "en": "Button in the history which downloads the comings and goings of the set days as a CSV file for Excel",
+                    "de": "Schaltfläche im Verlauf, die das Kommen und Gehen der eingestellten Tage als CSV-Datei für Excel herunterlädt",
+                    "ru": "Кнопка в истории, которая загружает приходы и уходы за заданные дни в виде CSV-файла для Excel",
+                    "pt": "Botão no histórico que descarrega as chegadas e saídas dos dias definidos como ficheiro CSV para o Excel",
+                    "nl": "Knop in de geschiedenis die het komen en gaan van de ingestelde dagen downloadt als CSV-bestand voor Excel",
+                    "fr": "Bouton dans l'historique qui télécharge les arrivées et départs des jours configurés sous forme de fichier CSV pour Excel",
+                    "it": "Pulsante nella cronologia che scarica gli arrivi e le partenze dei giorni impostati come file CSV per Excel",
+                    "es": "Botón en el historial que descarga las llegadas y salidas de los días configurados como archivo CSV para Excel",
+                    "pl": "Przycisk w historii, który pobiera przyjścia i wyjścia z ustawionych dni jako plik CSV dla Excela",
+                    "uk": "Кнопка в історії, яка завантажує приходи та відходи за задані дні у вигляді CSV-файлу для Excel",
+                    "zh-cn": "历史中的按钮，将所设天数内的到达和离开下载为适用于 Excel 的 CSV 文件"
+                },
+                "hidden": "data.showHistory === false"
             }
         }
     }

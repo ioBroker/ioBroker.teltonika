@@ -2,15 +2,21 @@ import { Adapter, type AdapterOptions } from '@iobroker/adapter-core'; // Get co
 import Server from './lib/server';
 import DeviceStates from './lib/states';
 import SnmpManager from './lib/snmp/poller';
-import PresenceTracker, { DEFAULT_GRACE } from './lib/presence';
+import PresenceTracker, { DEFAULT_GRACE, splitMacs } from './lib/presence';
 import { mergeDevices, scanRange } from './lib/snmp/scan';
 import { describeStations, mergeStations, readStations } from './lib/snmp/stations';
+import { buildTopology, HostNames, readDeviceTables, type NetworkResponse } from './lib/snmp/network';
+import CredentialStore from './lib/credentials';
+import { COMMANDS, HELP } from './lib/help';
 import type { SnmpDeviceEntry, TeltonikaAdapterConfig } from './types';
 
 export class TeltonikaAdapter extends Adapter {
     private server: Server | null = null;
     private snmp: SnmpManager | null = null;
     private presence: PresenceTracker | null = null;
+    private readonly hostNames = new HostNames();
+    /** The read of the network map that is running, shared by requests arriving meanwhile */
+    private networkRead: Promise<NetworkResponse> | null = null;
 
     public constructor(options: Partial<AdapterOptions> = {}) {
         super({
@@ -34,11 +40,15 @@ export class TeltonikaAdapter extends Adapter {
             }
         }
 
+        const config = this.config as unknown as TeltonikaAdapterConfig;
+        const credentials = new CredentialStore(this);
+
         // Both transports share one layer, so the object cache and the device ownership are common to them
         const deviceStates = new DeviceStates(this);
-        this.server = new Server(this, deviceStates);
+        if (await this.applyMqttCredential(config, credentials)) {
+            this.server = new Server(this, deviceStates);
+        }
 
-        const config = this.config as unknown as TeltonikaAdapterConfig;
         for (const device of config.snmpDevices || []) {
             device.community = this.decryptCredential(device.community);
             device.authKey = this.decryptCredential(device.authKey);
@@ -46,6 +56,7 @@ export class TeltonikaAdapter extends Adapter {
             device.writeCommunity = this.decryptCredential(device.writeCommunity);
             device.apiPassword = this.decryptCredential(device.apiPassword);
         }
+        const snmpDevices = await this.applyDeviceCredentials(config.snmpDevices || [], credentials);
         // Presence watches the persons the user named, whichever router reports their devices
         const presence = new PresenceTracker(this, config.presenceDevices || [], {
             grace: Number(config.presenceGrace) > 0 ? Number(config.presenceGrace) : DEFAULT_GRACE,
@@ -76,7 +87,7 @@ export class TeltonikaAdapter extends Adapter {
                 presence: this.presence,
                 exposeClients: !!config.snmpWifiClients,
             });
-            this.snmp.start(config.snmpDevices, {
+            this.snmp.start(snmpDevices, {
                 enabled: config.trapsEnabled,
                 port: config.trapPort,
                 community: this.decryptCredential(config.trapCommunity),
@@ -87,6 +98,66 @@ export class TeltonikaAdapter extends Adapter {
                     'its Wi-Fi clients, so presence is read over SNMP only.',
             );
         }
+    }
+
+    /**
+     * User and password of the broker from the credential the configuration names, instead of its own fields.
+     *
+     * @returns false if the credential cannot be used. The broker then stays off: started without the login it
+     *          would accept every router without a password.
+     */
+    private async applyMqttCredential(config: TeltonikaAdapterConfig, credentials: CredentialStore): Promise<boolean> {
+        const id = config.credentialId?.trim();
+        if (!id) {
+            return true;
+        }
+        try {
+            const login = await credentials.login(id);
+            config.user = login.user;
+            config.password = login.password;
+            this.log.info(`MQTT: using user and password of the credential "${login.name}"`);
+            return true;
+        } catch (error) {
+            this.log.error(
+                `MQTT: cannot use the credential "${id}": ${error instanceof Error ? error.message : String(error)}. ` +
+                    'The MQTT server is not started.',
+            );
+            return false;
+        }
+    }
+
+    /**
+     * The web login of every device row that names a credential, instead of its own user and password.
+     *
+     * Copies, not the rows themselves: those go back to admin with the result of a network scan, and a password
+     * of the central storage must not end up in the instance configuration. A credential that cannot be read
+     * leaves the Web API of that device off - the hidden fields of the row may hold an outdated login.
+     */
+    private async applyDeviceCredentials(
+        devices: SnmpDeviceEntry[],
+        credentials: CredentialStore,
+    ): Promise<SnmpDeviceEntry[]> {
+        const result: SnmpDeviceEntry[] = [];
+        for (const device of devices) {
+            const id = device.apiCredential?.trim();
+            if (!id || device.enabled === false || !device.host) {
+                result.push(device);
+                continue;
+            }
+            try {
+                const login = await credentials.login(id);
+                result.push({ ...device, apiUser: login.user, apiPassword: login.password });
+                this.log.debug(`Web API ${device.host}: using the login of the credential "${login.name}"`);
+            } catch (error) {
+                this.log.error(
+                    `Web API ${device.host}: cannot use the credential "${id}": ${
+                        error instanceof Error ? error.message : String(error)
+                    }. PoE of this device is neither read nor switched.`,
+                );
+                result.push({ ...device, apiUser: '', apiPassword: '' });
+            }
+        }
+        return result;
     }
 
     /**
@@ -200,6 +271,78 @@ export class TeltonikaAdapter extends Adapter {
     }
 
     /**
+     * The network map of the tab "Network" (`lib/snmp/network.ts`): reads ARP, forwarding table and Wi-Fi stations
+     * of every SNMP device now, names the devices like their objects and the stations by the DNS of the router.
+     */
+    private async readNetwork(): Promise<NetworkResponse> {
+        const config = this.config as unknown as TeltonikaAdapterConfig;
+        const devices = (config.snmpDevices || []).filter(device => device.enabled !== false && device.host);
+        if (!devices.length) {
+            return { error: 'not supported', nodes: [], links: [] };
+        }
+        const tables = await Promise.all(
+            devices.map(device =>
+                readDeviceTables({
+                    ...device,
+                    community: this.decryptCredential(device.community),
+                    authKey: this.decryptCredential(device.authKey),
+                    privKey: this.decryptCredential(device.privKey),
+                }),
+            ),
+        );
+        const warnings = tables.filter(table => table.error).map(table => `${table.host}: ${table.error}`);
+        if (warnings.length === tables.length) {
+            return { error: 'not connected', nodes: [], links: [], warnings };
+        }
+
+        // the names the user sees in the object tree, also those of the ports
+        const ids = this.snmp?.deviceIds() ?? new Map<string, string>();
+        for (const table of tables) {
+            const id = ids.get(table.host);
+            if (!id || table.error) {
+                continue;
+            }
+            table.id = id;
+            try {
+                const channel = await this.getObjectAsync(id);
+                table.name = this.nameOf(channel?.common?.name) || table.name;
+                if (table.ports.size) {
+                    const ports = await this.getForeignObjectsAsync(`${this.namespace}.${id}.ports.*`, 'channel');
+                    for (const port of table.ports.values()) {
+                        port.label =
+                            this.nameOf(ports[`${this.namespace}.${id}.ports.${port.id}`]?.common?.name) || port.id;
+                    }
+                }
+            } catch {
+                // the names are a help, the map works without them
+            }
+        }
+
+        const ips = tables.flatMap(table => [...table.arp.values()]);
+        // the DNS server is the router, a switch has none
+        const servers = tables.filter(table => !table.error && !table.fdb.size && !/^TSW/i.test(table.family));
+        const hostnames = await this.hostNames.resolve(
+            ips,
+            servers.map(table => table.host),
+        );
+        // the rows the presence watches: "read connected devices" appends every station as an inactive row
+        const persons = (config.presenceDevices || [])
+            .filter(row => row.enabled !== false && row.name?.trim())
+            .map(row => ({ name: row.name.trim(), macs: splitMacs(row.mac).macs }));
+        const { nodes, links } = buildTopology(tables, { persons, hostnames });
+        this.log.debug(`Network map: ${nodes.length} node(s), ${links.length} link(s)`);
+        return { ts: Date.now(), nodes, links, warnings: warnings.length ? warnings : undefined };
+    }
+
+    /** The name of an object in the language of the system, for a name that is translated */
+    private nameOf(name: ioBroker.StringOrTranslated | undefined): string {
+        if (!name || typeof name === 'string') {
+            return name || '';
+        }
+        return name.en || Object.values(name)[0] || '';
+    }
+
+    /**
      * Decrypt a credential that `encryptedNative` covers.
      *
      * js-controller only auto-decrypts plain top-level attributes, never a path into a table, so the device
@@ -240,10 +383,18 @@ export class TeltonikaAdapter extends Adapter {
     }
 
     /**
-     * Answers the scan button of the admin page. `useNative` means the reply has to carry a `native` attribute,
-     * which admin then merges into the form the user is looking at.
+     * Answers the messages of admin, the widgets, scripts and AI agents - `help` describes them all (`lib/help.ts`).
+     * The buttons of the admin page (`scan`, `teltonika:getWifiClients`) use `useNative`: the reply has to carry a
+     * `native` attribute, which admin then merges into the form the user is looking at.
      */
     private async onMessage(obj: ioBroker.Message): Promise<void> {
+        if (obj?.command === 'help') {
+            // The description of all commands for AI agents and scripts, also without a device
+            if (obj.callback) {
+                this.sendTo(obj.from, obj.command, { help: HELP, commands: COMMANDS }, obj.callback);
+            }
+            return;
+        }
         if (obj?.command === 'presence' || obj?.command === 'personList') {
             // The persons for the widgets. `personList` feeds the `autocompleteSendTo` of the device tile,
             // which only takes an array
@@ -266,6 +417,15 @@ export class TeltonikaAdapter extends Adapter {
         }
         if (obj?.command === 'teltonika:getWifiClients') {
             await this.sendStationList(obj);
+            return;
+        }
+        if (obj?.command === 'network') {
+            // The tab "Network" asks every 30 seconds while it is open; two open tabs share one read
+            this.networkRead ??= this.readNetwork().finally(() => (this.networkRead = null));
+            const answer = await this.networkRead;
+            if (obj.callback) {
+                this.sendTo(obj.from, obj.command, answer, obj.callback);
+            }
             return;
         }
         if (obj?.command !== 'scan') {

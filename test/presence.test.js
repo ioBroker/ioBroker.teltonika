@@ -108,6 +108,17 @@ describe('PresenceTracker', () => {
         expect(adapter.objects).to.not.have.property('presence.guests');
     });
 
+    it('shows a person as online or offline in admin through its present state', async () => {
+        const { adapter, tracker } = makeTracker([{ name: 'Anna', mac: PHONE }]);
+        await tracker.start();
+        tracker.stop();
+
+        expect(adapter.objects['presence.persons.Anna'].common).to.deep.equal({
+            name: 'Anna',
+            statusStates: { onlineId: `${NS}.presence.persons.Anna.present` },
+        });
+    });
+
     it('deletes what earlier versions or removed persons left behind', async () => {
         const adapter = makeAdapter(
             {},

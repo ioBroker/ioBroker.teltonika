@@ -1052,6 +1052,17 @@ export default class SnmpManager {
         await this.states.setConnections('snmp', reachable);
     }
 
+    /** Host -> ID of every device identified so far, for the network map */
+    deviceIds(): Map<string, string> {
+        const ids = new Map<string, string>();
+        for (const poller of this.pollers) {
+            if (poller.id) {
+                ids.set(poller.host, poller.id);
+            }
+        }
+        return ids;
+    }
+
     /** Switch a port of a device. False when the device is unknown, uncontrollable or the port unmatched. */
     async setPortEnabled(deviceId: string, rowId: string, enabled: boolean): Promise<boolean> {
         const poller = this.pollers.find(entry => entry.id === deviceId);

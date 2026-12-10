@@ -108,6 +108,8 @@ export type PersonSettings = {
     showHistory?: boolean;
     historyCount?: number;
     historyDays?: number;
+    /** A button with the history which downloads the comings and goings as a CSV file for Excel */
+    showExport?: boolean;
 };
 
 /** The values of the settings of `<iob-teltonika-presence>`; a setting without a value is missing */

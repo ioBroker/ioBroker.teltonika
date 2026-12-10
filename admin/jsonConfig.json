@@ -61,10 +61,22 @@
                     "lg": 12,
                     "xl": 12
                 },
+                "credentialId": {
+                    "newLine": true,
+                    "type": "credential",
+                    "label": "Credential",
+                    "help": "credential_help",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
                 "user": {
                     "newLine": true,
                     "type": "text",
                     "label": "User",
+                    "hidden": "!!data.credentialId",
                     "xs": 12,
                     "sm": 12,
                     "md": 4,
@@ -72,6 +84,7 @@
                     "xl": 2
                 },
                 "password": {
+                    "hidden": "!!data.credentialId",
                     "xs": 12,
                     "sm": 12,
                     "md": 8,
@@ -266,11 +279,19 @@
                             "default": ""
                         },
                         {
+                            "type": "credential",
+                            "attr": "apiCredential",
+                            "title": "Web credential",
+                            "width": "180px",
+                            "default": ""
+                        },
+                        {
                             "type": "text",
                             "attr": "apiUser",
                             "title": "Web user",
                             "width": "110px",
                             "placeholder": "admin",
+                            "hidden": "!!data.apiCredential",
                             "default": ""
                         },
                         {
@@ -278,6 +299,7 @@
                             "attr": "apiPassword",
                             "title": "Web password",
                             "width": "130px",
+                            "hidden": "!!data.apiCredential",
                             "default": ""
                         },
                         {
@@ -469,7 +491,7 @@
                 "_apiHint": {
                     "newLine": true,
                     "type": "staticText",
-                    "text": "Web user and password are only needed to switch PoE, which SNMP cannot do. The adapter logs in to the Web API of the device over HTTPS and accepts its self-signed certificate.",
+                    "text": "Web user and password are only needed to switch PoE, which SNMP cannot do. The adapter logs in to the Web API of the device over HTTPS and accepts its self-signed certificate. Instead of entering them per device, a credential of the central storage (Settings → Credentials) can be selected.",
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
@@ -634,6 +656,24 @@
                             "max": 86400
                         }
                     ]
+                }
+            }
+        },
+        "networkTab": {
+            "type": "panel",
+            "label": "Network",
+            "items": {
+                "_networkMap": {
+                    "type": "custom",
+                    "i18n": true,
+                    "url": "custom/customComponents.js",
+                    "name": "ConfigCustomTeltonikaSet/Components/NetworkMap",
+                    "guiApi": 2,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 }
             }
         }

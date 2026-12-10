@@ -153,6 +153,9 @@ export const DEPARTURE_ICON =
 export const HISTORY_ICON =
     'M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9m-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8z';
 
+/** Download: `FileDownload` of `@mui/icons-material` */
+export const EXPORT_ICON = 'M19 9h-4V3H9v6H5l7 7zM5 18v2h14v-2z';
+
 /** Read again: `Refresh` of `@mui/icons-material` */
 export const REFRESH_ICON =
     'M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z';
