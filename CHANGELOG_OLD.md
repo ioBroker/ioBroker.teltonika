@@ -1,4 +1,9 @@
 # Older changes
+## 1.0.1 (2026-09-23)
+* (iobroker-bot) Adapter requires node.js >= 22 now.
+* (@GermanBluefox) Added vis-2 widgets: overview of all devices and front panel of one device
+* (@GermanBluefox) Fixed the device manager widgets failing to load now and then with React error #527
+
 ## 1.0.0 (2026-08-10)
 * (bluefox) Added SNMP support for devices without an MQTT publisher, such as the TSW switches
 * (bluefox) Added a network scan that finds Teltonika devices and fills the device table

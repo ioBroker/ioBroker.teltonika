@@ -275,8 +275,7 @@ device, which is where the actual values come from. A TSW202 defines no traps at
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
-
-### **WORK IN PROGRESS**
+### 1.4.0 (2026-12-10)
 * (@GermanBluefox) User and password of the MQTT server and the web login of every SNMP device can be taken from the central credential storage of ioBroker (Settings → Credentials). Requires admin 7.9.0 or newer
 * (@GermanBluefox) A router with a wrong MQTT login is reported once as a warning; its retries every few seconds are logged at debug level only, so they no longer flood the log
 * (@GermanBluefox) The channel of a person (`presence.persons.<name>`) shows the person as online or offline in the object tree of admin (`common.statusStates.onlineId`)
@@ -305,11 +304,6 @@ device, which is where the actual values come from. A TSW202 defines no traps at
 * (@GermanBluefox) Fixed the log being flooded with `received pubrel ... for unknown messageId`: a QoS 2 release is now always answered, which is what stops the router from repeating it
 * (@GermanBluefox) Removed the `retransmitInterval` and `retransmitCount` settings, which were read and never used, and gave an unreleased QoS 2 message an expiry instead of keeping it for the life of the connection
 * (@GermanBluefox) Fixed the build: the type declarations of net-snmp were missing, so 1.1.0 was never published
-
-### 1.0.1 (2026-09-23)
-* (iobroker-bot) Adapter requires node.js >= 22 now.
-* (@GermanBluefox) Added vis-2 widgets: overview of all devices and front panel of one device
-* (@GermanBluefox) Fixed the device manager widgets failing to load now and then with React error #527
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
