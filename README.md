@@ -275,6 +275,9 @@ device, which is where the actual values come from. A TSW202 defines no traps at
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+* (@GermanBluefox) The widgets of the device manager no longer bring their own copies of React, MUI and gui-components: other widget plugins on the same page (e.g. ioBroker.flow) could pick those up and crashed with "Cannot read properties of null (reading 'useContext')". The widgets are now 275 kB instead of 8.3 MB
+
 ### 1.4.0 (2026-12-10)
 * (@GermanBluefox) User and password of the MQTT server and the web login of every SNMP device can be taken from the central credential storage of ioBroker (Settings → Credentials). Requires admin 7.9.0 or newer
 * (@GermanBluefox) A router with a wrong MQTT login is reported once as a warning; its retries every few seconds are logged at debug level only, so they no longer flood the log

@@ -92,6 +92,11 @@ The four vis-2 widgets as `@iobroker/web-components` (`<iob-teltonika-devices>`,
 - `name` of a manifest must equal the `label` of the devices widget in `common.deviceWidgets` in every language (the build checks it), so devices shows its own widget instead of the component.
 - The words come from the dictionaries of `src-devices` (`telt_*`), `src-widgets` (the rest) and `src/ownWords.ts` (`wc_*`); `src/wordKeys.ts` picks the ones each module carries.
 
+### Devices widgets (`src-devices/`)
+
+- **Nothing is shared** (`shared: {}` in `vite.config.ts`). The widgets take React, MUI and gui-components from `@iobroker/dm-widgets` (`React`, `MuiMaterial`, `AdapterReact`), which reads them from `window.__iobrokerShared__` of ioBroker.devices; `react` and `@mui/material` are imported for types only. Keep it that way: a runtime import of a hook from `react` would run against the bundled copy and die with `reading 'useContext'`. Sharing the `moduleFederationShared()` list once put 8 MB of fallback copies, bound to this bundle's React, into the share scope, and the flow widget crashed on them when Teltonika was loaded first.
+- `copyAllDevicesFiles()` in `tasks.js` publishes only the chunks the remote entry reaches (`reachableAssets`); everything else is the `npm start` harness of `index.html`.
+
 ## Conventions
 
 - Every message `onMessage` answers is described in `src/lib/help.ts` (`HELP`, `COMMANDS`), the answer of the message `help` for AI agents; `test/help.test.js` fails when a command is added to `onMessage` without it.

@@ -1,4 +1,5 @@
 const { exec } = require('node:child_process');
+const { readdirSync, readFileSync } = require('node:fs');
 const { deleteFoldersRecursive, buildReact, copyFiles, npmInstall } = require('@iobroker/build-tools');
 
 function buildDevices() {
@@ -10,10 +11,44 @@ function cleanDevices() {
     deleteFoldersRecursive(`${__dirname}/src-devices/build`);
 }
 
+/**
+ * The chunks the remote entry can reach, by following every file name a chunk mentions (static and dynamic
+ * imports, the preload lists).
+ *
+ * `index.html` is the stand-alone harness of `npm start`, and Vite builds it along: its chunks (`index-*.js` with a
+ * React, MUI and gui-components of its own, `mf-entry-bootstrap-*`, `hostInit-*`) are never loaded by the device
+ * manager and would only make the adapter megabytes larger.
+ *
+ * @param {string} buildDir the Vite output
+ * @param {string} entry the remote entry, relative to `buildDir`
+ * @returns {string[]} the file names in `assets/` to publish
+ */
+function reachableAssets(buildDir, entry) {
+    const assets = readdirSync(`${buildDir}/assets`);
+    const seen = new Set();
+    const queue = [`${buildDir}/${entry}`];
+    while (queue.length) {
+        const text = readFileSync(queue.pop(), 'utf8');
+        for (const name of assets) {
+            if (!seen.has(name) && text.includes(name)) {
+                seen.add(name);
+                queue.push(`${buildDir}/assets/${name}`);
+            }
+        }
+    }
+    return [...seen];
+}
+
 // `mf-manifest.json` is copied on purpose: admin fetches it next to the remote entry to decide from the shared
 // modules which GUI API generation this component was built against.
 function copyAllDevicesFiles() {
-    copyFiles(['src-devices/build/**/*', '!src-devices/build/index.html'], 'admin/dm-widgets/');
+    copyFiles(['src-devices/build/customDevices.js', 'src-devices/build/mf-manifest.json'], 'admin/dm-widgets/');
+    copyFiles(
+        reachableAssets(`${__dirname}/src-devices/build`, 'customDevices.js').map(
+            name => `src-devices/build/assets/${name}`,
+        ),
+        'admin/dm-widgets/assets/',
+    );
     copyFiles(['src-devices/img/**/*'], 'admin/dm-widgets');
     copyFiles(['src-devices/src/i18n/*.json'], 'admin/dm-widgets/i18n');
 }
