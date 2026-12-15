@@ -12,7 +12,7 @@
         "@iobroker/dm-utils": "^3.2.2",
         "@iobroker/dm-widgets": "^2.0.1",
         "@iobroker/gui-components": "^10.4.11",
-        "@iobroker/json-config": "^10.1.19",
+        "@iobroker/json-config": "^10.1.27",
         "@module-federation/runtime": "^2.9.7",
         "@module-federation/vite": "^1.23.11",
         "@mui/icons-material": "^9.6.0",
